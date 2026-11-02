@@ -1,5 +1,5 @@
 from alcsat.fitting_alc import FittingALC, all_trees
-from alcsat.instance import ALCQ_OP, OP, ALCConcept, Instance
+from alcsat.instance import ALC_OP, ALCQ_OP, OP, ALCConcept, Instance
 from alcsat.preprocessing import (
     bisimulation_reduction,
     color_refinement,
@@ -316,6 +316,33 @@ def testSize():
     i = (A, k, [0], [1])
     f = FittingALC(*i, op={OP.EX, OP.AND})
     assert f.solve()
+
+
+def testFixedConjuncts():
+    A = Structure(
+        5,
+        {"A": {0, 1, 2, 3}, "B": {0, 1, 2, 4}, "C": {0, 1}},
+        {i: set() for i in range(5)},
+        {i: list() for i in range(5)},
+        {},
+        {},
+    )
+
+    def cn(name: str) -> ALCConcept:
+        return ALCConcept(OP.CN, name, 0, tuple())
+
+    i = (A, 5, [0, 1], [2, 3, 4])
+    f = FittingALC(*i, op=ALC_OP)
+    acc, _, c = f.solve_incr(5)
+    assert acc == 1.0
+    assert c == cn("C")
+
+    f2 = FittingALC(*i, op=ALC_OP, fixed_conjuncts=["A", "B"])
+    acc2, _, c2 = f2.solve_incr(5)
+    assert acc2 == 1.0
+    assert c2 == ALCConcept(
+        OP.AND, "", 0, (cn("A"), ALCConcept(OP.AND, "", 0, (cn("B"), cn("C"))))
+    )
 
 
 def testExtraction():
