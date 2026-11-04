@@ -91,6 +91,7 @@ class ALCSATEncoding:
             for r, q in determine_max_q_per_relation(instance).items()
         }
         self.exclude_atomic : Iterable[OP] = []
+        self.fixed_conjuncts: list[str] = []
 
     def add_clause(self, c: Iterable[int]):
         self.clauses.append(c)
@@ -147,7 +148,33 @@ class ALCSATEncoding:
         for op in self.exclude_atomic:
             for i in range(self.k):
                 self.add_clause([-(self.vars[X,op]+i)])
-    
+
+    def fix_conjuncts(self, conjuncts: list[str]):
+        m = len(conjuncts)
+        if m == 0:
+            return
+        assert OP.AND in self.inst.op_b()
+
+        if self.k < 2 * m + 1:
+            self.add_clause([1])
+            self.add_clause([-1])
+            return
+
+        for j, cn in enumerate(conjuncts):
+            assert cn in self.inst.sigma.conceptnames
+            i = 2 * j
+            leaf = i + 1
+
+            self.add_clause([self.vars[X, OP.AND] + i])
+            self.add_clause([self.vars[V, 2, i] + leaf])
+
+            for c in range(leaf + 1, self.k):
+                self.add_clause([-(self.vars[V, 1, leaf] + c)])
+            for c in range(leaf + 1, self.k - 1):
+                self.add_clause([-(self.vars[V, 2, leaf] + c)])
+
+            self.add_clause([self.vars[X, cn] + leaf])
+
     def syn_tree_encoding(self, tt: int):
         tree = all_trees(self.k)[tt]
 
@@ -671,6 +698,7 @@ def solve_approx(task: ApproxTask):
     enc.disable_topbot()
     enc.evaluation_constraints(tt)
     enc.symmetry_breaking()
+    enc.fix_conjuncts(enc.fixed_conjuncts)
 
     enc.solver = Solver(name="g4", incr=True, bootstrap_with=enc.clauses)
 
@@ -704,7 +732,8 @@ class FittingALC:
         bisim_reduction: bool = True,
         clustering: ThresholdMethod = ThresholdMethod.INTERVALS,
         max_thresholds: int = 10,
-        exclude_atomic: Iterable[OP] = []
+        exclude_atomic: Iterable[OP] = [],
+        fixed_conjuncts: list[str] = [],
     ):
         self.max_k: int = max_k
         self.inst: Instance = Instance(
@@ -715,6 +744,7 @@ class FittingALC:
         self.bisim_reduction = bisim_reduction
         self.max_thresholds = max_thresholds
         self.exclude_atomic = exclude_atomic
+        self.fixed_conjuncts = fixed_conjuncts
 
     def solve(self):
         acc, _, _ = self.solve_incr(self.max_k, self.max_k)
@@ -764,6 +794,7 @@ class FittingALC:
             while k <= max_k and (dt < timeout or timeout == -1) and best_acc < 1.0:
                 enc = ALCSATEncoding(self.inst)
                 enc.exclude_atomic = self.exclude_atomic
+                enc.fixed_conjuncts = self.fixed_conjuncts
                 enc.k = k
 
                 tasks: list[ApproxTask] = [
