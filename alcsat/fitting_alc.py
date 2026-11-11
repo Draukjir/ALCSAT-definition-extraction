@@ -784,7 +784,7 @@ class FittingALC:
         if self.bisim_reduction:
             self.inst = bisimulation_reduction(self.inst, max_k)
 
-        self.inst = prune_conceptnames(self.inst)
+        self.inst = prune_conceptnames(self.inst, self.fixed_conjuncts)
 
         inters = set(self.inst.P).intersection(set(self.inst.N))
         if len(inters) > 0:
