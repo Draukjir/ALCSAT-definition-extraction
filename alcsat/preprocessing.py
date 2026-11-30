@@ -17,7 +17,7 @@ class ThresholdMethod(Enum):
     NONE = 3
 
 
-def prune_conceptnames(inst: Instance) -> Instance:
+def prune_conceptnames(inst: Instance, exc: list[str]) -> Instance:
     A = inst.A
     sigma = Signature(inst.sigma.conceptnames, inst.sigma.rolenames)
 
@@ -29,7 +29,7 @@ def prune_conceptnames(inst: Instance) -> Instance:
 
     print(f"== Pruning {len(redundant)} redundant concept names")
 
-    sigma.conceptnames = [cn for cn in sigma.conceptnames if cn not in redundant]
+    sigma.conceptnames = [cn for cn in sigma.conceptnames if cn not in redundant or cn in exc]
 
     return Instance(A, inst.P, inst.N, sigma, inst.op, inst.max_q)
 

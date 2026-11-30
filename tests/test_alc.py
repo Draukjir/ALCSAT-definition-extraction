@@ -4,6 +4,7 @@ from alcsat.preprocessing import (
     bisimulation_reduction,
     color_refinement,
     extract_concept,
+    prune_conceptnames,
 )
 from alcsat.structures import Signature, Structure
 
@@ -343,6 +344,31 @@ def testFixedConjuncts():
     assert c2 == ALCConcept(
         OP.AND, "", 0, (cn("A"), ALCConcept(OP.AND, "", 0, (cn("B"), cn("C"))))
     )
+
+
+def testFixedConjunctsNotPruned():
+    A = Structure(
+        5,
+        {"A": {0, 1, 2, 3}, "B": {0, 1, 2, 3}, "C": {0, 1}},
+        {i: set() for i in range(5)},
+        {i: list() for i in range(5)},
+        {},
+        {},
+    )
+    P = [0, 1]
+    N = [2, 3, 4]
+
+    def cn(name: str) -> ALCConcept:
+        return ALCConcept(OP.CN, name, 0, tuple())
+
+    inst = Instance(A, P, N, Signature(["A", "B", "C"], []), ALC_OP, max_q=2)
+    assert "B" not in prune_conceptnames(inst, []).sigma.conceptnames
+    assert "B" in prune_conceptnames(inst, ["B"]).sigma.conceptnames
+
+    f = FittingALC(A, 5, P, N, op=ALC_OP, fixed_conjuncts=["B"])
+    acc, _, c = f.solve_incr(5)
+    assert acc == 1.0
+    assert c == ALCConcept(OP.AND, "", 0, (cn("B"), cn("C")))
 
 
 def testExtraction():
