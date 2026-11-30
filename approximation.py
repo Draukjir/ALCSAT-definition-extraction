@@ -1,5 +1,5 @@
 from yago_fragmentation import signature
-from extractExamples import extract_Examples
+from other_methods.extractExamples import extract_Examples
 from definition_extraction import definition_extraction, compute_overall_accuracy
 from spell.structures import ind, Structure
 from spell.instance import ALCConcept
