@@ -118,7 +118,7 @@ def determine_most_general_class(target_class, parents, top_level_classes, thing
     return thing
 
 
-def extract():
+def extract(only_essential_roles: bool = False):
     total_start = time.perf_counter()
 
     signature = load_signature()
@@ -190,7 +190,7 @@ def extract():
     unwanted_roles = set(signature["unwanted_roles"])
 
     for subj, pred, obj in rdf_parser.parse(FACTS):
-        if pred == TYPE or pred in unwanted_roles:
+        if pred == TYPE or pred in unwanted_roles or (only_essential_roles and pred not in signature["essential_roles"]):
             continue
         elif subj in domain and obj in domain:
             role_names.add(pred)
@@ -254,26 +254,13 @@ def extract():
 
 
 def main():
-    extract()
+    extract(only_essential_roles=True)
 
 
 if __name__ == "__main__":
     main()
 
-# (alc-sat) (base) draukjir@draukjir-ThinkPad-E16-Gen-2:~/Documents/uni/bachelor/ba/Implementation/ALCSAT-definition-extraction$ uv run extractFragment.py 
-# warning: `VIRTUAL_ENV=/home/draukjir/Documents/uni/ba/Implementation/ALCSAT-definition-extraction/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
-# Processing yago-schema.ttl
-# Done (0.00s)
-# Processing yago-taxonomy.ttl
-# Done (0.31s)
-# Processing yago-facts.ttl == First Pass: Gather Domain Elements for the domain signature
-# Done (396.29s)
-# Collected 1711130 Domain-Elements
-# Processing yago-facts.ttl == Second Pass: Gather neighbors and role_names of the domain elements
-# Done (414.23s)
-# Collected 403781 neigbors and 33 role_names
-# Processing yago-facts.ttl == Third Pass: Write relevant triples to result.nt
-# Done (423.64s)
+# Actor vs. ...
 # Finished extraction in 1234.91s
 # Overview of the resulting Interpretation/Fragment:
 # Domain size: 2114911
@@ -295,3 +282,36 @@ if __name__ == "__main__":
 # Classes overall: 13685
 # Signature relevant classes: 1699
 # Neighbor classes: 11986
+
+# Film Actor vs. Actor
+# Finished extraction in 1231.35s
+# Overview of the resulting Interpretation/Fragment:
+# Domain size: 307565
+# Signature relevant Elements: 124616
+# Neighbors: 182949
+# Written triples: 1614829
+# Classes overall: 5915
+# Signature relevant classes: 103
+# Neighbor classes: 5812
+
+# singer vs. creative and performing artist
+# Finished extraction in 1251.83s
+# Overview of the resulting Interpretation/Fragment:
+# Domain size: 545379
+# Signature relevant Elements: 298078
+# Neighbors: 247301
+# Written triples: 2299789
+# Classes overall: 9505
+# Signature relevant classes: 731
+# Neighbor classes: 8774
+
+# big city vs. city fragment
+# Finished extraction in 1226.95s
+# Overview of the resulting Interpretation/Fragment:
+# Domain size: 447337
+# Signature relevant Elements: 57686
+# Neighbors: 389651
+# Written triples: 1798707
+# Classes overall: 11068
+# Signature relevant classes: 309
+# Neighbor classes: 10759
